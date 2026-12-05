@@ -1,0 +1,164 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidStat(val) {
+      return val is int && val >= 0 && val <= 100;
+    }
+
+    function isValidFoodQty(inv, key) {
+      return !(key in inv) || (inv[key] is int && inv[key] >= 0 && inv[key] <= 999);
+    }
+
+    function isValidFoodInventory(inv) {
+      return inv is map &&
+             inv.keys().hasOnly(['apple', 'cake', 'pizza', 'juice', 'icecream', 'carrot', 'kebab', 'potion', 'growth_potion']) &&
+             isValidFoodQty(inv, 'apple') &&
+             isValidFoodQty(inv, 'cake') &&
+             isValidFoodQty(inv, 'pizza') &&
+             isValidFoodQty(inv, 'juice') &&
+             isValidFoodQty(inv, 'icecream') &&
+             isValidFoodQty(inv, 'carrot') &&
+             isValidFoodQty(inv, 'kebab') &&
+             isValidFoodQty(inv, 'potion') &&
+             isValidFoodQty(inv, 'growth_potion');
+    }
+
+    function isValidPet(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 30 &&
+             isValidStat(data.hunger) &&
+             isValidStat(data.happiness) &&
+             isValidStat(data.energy) &&
+             (!('hygiene' in data) || isValidStat(data.hygiene)) &&
+             data.coins is int && data.coins >= 0 && data.coins <= 10000000 &&
+             data.xp is int && data.xp >= 0 && data.xp <= 100000000 &&
+             data.level is int && data.level >= 1 && data.level <= 999 &&
+             data.sleeping is bool &&
+             data.skinId is string && data.skinId in ['caramel', 'mint', 'berry', 'lavender', 'sunny'] &&
+             data.accessoryId is string && data.accessoryId in ['none', 'crown', 'glasses', 'bow', 'wizard'] &&
+             (!('outfitId' in data) || (data.outfitId is string && data.outfitId in ['none', 'striped_tee', 'hoodie', 'overalls', 'superhero', 'royal_robe'])) &&
+             data.unlockedSkins is list && data.unlockedSkins.size() >= 1 && data.unlockedSkins.size() <= 10 &&
+             data.unlockedSkins[0] is string &&
+             data.unlockedAccessories is list && data.unlockedAccessories.size() >= 1 && data.unlockedAccessories.size() <= 10 &&
+             data.unlockedAccessories[0] is string &&
+             (!('unlockedOutfits' in data) || (data.unlockedOutfits is list && data.unlockedOutfits.size() >= 1 && data.unlockedOutfits.size() <= 10 && data.unlockedOutfits[0] is string)) &&
+             isValidFoodInventory(data.foodInventory);
+    }
+
+    function isOptionalHttpsUrl(val) {
+      return val == null || (val is string && val.size() >= 10 && val.size() <= 1000 && val.matches('^https://.*'));
+    }
+
+    function isOptionalShortString(val, maxLen) {
+      return val == null || (val is string && val.size() >= 1 && val.size() <= maxLen);
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.sender is string && data.sender in ['user', 'pet'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 2500 &&
+             (!('mood' in data) || isOptionalShortString(data.mood, 32)) &&
+             (!('imageUrl' in data) || isOptionalHttpsUrl(data.imageUrl)) &&
+             (!('audioUrl' in data) || isOptionalHttpsUrl(data.audioUrl)) &&
+             (!('audioTitle' in data) || isOptionalShortString(data.audioTitle, 200)) &&
+             (!('audioArtist' in data) || isOptionalShortString(data.audioArtist, 200)) &&
+             (!('audioArtworkUrl' in data) || isOptionalHttpsUrl(data.audioArtworkUrl)) &&
+             (!('sourceTitles' in data) || (data.sourceTitles is list && data.sourceTitles.size() <= 5)) &&
+             (!('sourceUrls' in data) || (data.sourceUrls is list && data.sourceUrls.size() <= 5));
+    }
+
+    match /users/{userId}/pets/{petId} {
+      allow get: if isOwner(userId) && isValidId(petId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(petId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'hunger', 'happiness', 'energy',
+                         'coins', 'xp', 'level', 'sleeping', 'skinId', 'accessoryId',
+                         'unlockedSkins', 'unlockedAccessories', 'foodInventory',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'hunger', 'happiness', 'energy', 'hygiene',
+                         'coins', 'xp', 'level', 'sleeping', 'skinId', 'accessoryId',
+                         'outfitId', 'unlockedSkins', 'unlockedAccessories', 'unlockedOutfits',
+                         'foodInventory', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidPet(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(petId) &&
+                       isValidPet(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time && (
+                         // Action: Care, Feed, Pet, Bath, Sleep, Mini-Game Reward, or Stat Tick
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'hunger', 'happiness', 'energy', 'hygiene', 'coins', 'xp', 'level',
+                           'sleeping', 'foodInventory', 'updatedAt'
+                         ]) ||
+                         // Action: Shop Purchase or Wardrobe Equip (Food, Skins, Accessories, Outfits)
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'coins', 'skinId', 'accessoryId', 'outfitId',
+                           'unlockedSkins', 'unlockedAccessories', 'unlockedOutfits',
+                           'foodInventory', 'updatedAt'
+                         ]) ||
+                         // Action: Rename Pet
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(petId);
+    }
+
+    match /users/{userId}/messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'sender', 'text', 'createdAt']) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'sender', 'text', 'mood',
+                         'imageUrl', 'audioUrl', 'audioTitle', 'audioArtist', 'audioArtworkUrl',
+                         'sourceTitles', 'sourceUrls', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidChatMessage(incoming());
+
+      allow update: if false;
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+  }
+}

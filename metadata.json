@@ -1,0 +1,6 @@
+{
+  "name": "پوچی",
+  "description": "بازی حیوان خانگی مجازی شبیه پو با قابلیت گفتگو، غذا دادن، نوازش و خوابیدن",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

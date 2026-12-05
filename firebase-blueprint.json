@@ -1,0 +1,184 @@
+{
+  "entities": {
+    "PetProfile": {
+      "title": "PetProfile",
+      "description": "Virtual pet state, vital stats, customization, and food inventory.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name of the pet (1-30 chars)."
+        },
+        "hunger": {
+          "type": "integer",
+          "description": "Satiety level from 0 to 100."
+        },
+        "happiness": {
+          "type": "integer",
+          "description": "Happiness level from 0 to 100."
+        },
+        "energy": {
+          "type": "integer",
+          "description": "Energy level from 0 to 100."
+        },
+        "hygiene": {
+          "type": "integer",
+          "description": "Cleanliness/hygiene level from 0 to 100."
+        },
+        "coins": {
+          "type": "integer",
+          "description": "In-game coins earned from caring for the pet."
+        },
+        "xp": {
+          "type": "integer",
+          "description": "Total experience points."
+        },
+        "level": {
+          "type": "integer",
+          "description": "Pet growth level starting at 1."
+        },
+        "sleeping": {
+          "type": "boolean",
+          "description": "Whether the pet is currently sleeping."
+        },
+        "skinId": {
+          "type": "string",
+          "description": "Currently equipped pet color skin identifier."
+        },
+        "accessoryId": {
+          "type": "string",
+          "description": "Currently equipped accessory identifier."
+        },
+        "outfitId": {
+          "type": "string",
+          "description": "Currently equipped clothing outfit identifier."
+        },
+        "unlockedSkins": {
+          "type": "array",
+          "description": "List of unlocked skin IDs (max 10)."
+        },
+        "unlockedAccessories": {
+          "type": "array",
+          "description": "List of unlocked accessory IDs (max 10)."
+        },
+        "unlockedOutfits": {
+          "type": "array",
+          "description": "List of unlocked clothing outfit IDs (max 10)."
+        },
+        "foodInventory": {
+          "type": "object",
+          "description": "Map of food item IDs to remaining quantities."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Creation server timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last update server timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "hunger",
+        "happiness",
+        "energy",
+        "coins",
+        "xp",
+        "level",
+        "sleeping",
+        "skinId",
+        "accessoryId",
+        "unlockedSkins",
+        "unlockedAccessories",
+        "foodInventory",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PetChatMessage": {
+      "title": "PetChatMessage",
+      "description": "Conversation turn between the user and their virtual pet, with optional internet image, music/audio, and web search sources.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID."
+        },
+        "sender": {
+          "type": "string",
+          "enum": ["user", "pet"],
+          "description": "Who sent the message."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body (1-2500 chars)."
+        },
+        "mood": {
+          "type": "string",
+          "description": "Optional mood tag when the pet replied."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Optional HTTPS image URL attached to the message."
+        },
+        "audioUrl": {
+          "type": "string",
+          "description": "Optional HTTPS music or audio preview URL."
+        },
+        "audioTitle": {
+          "type": "string",
+          "description": "Optional title of the attached music or audio."
+        },
+        "audioArtist": {
+          "type": "string",
+          "description": "Optional artist or source name for the attached audio."
+        },
+        "audioArtworkUrl": {
+          "type": "string",
+          "description": "Optional HTTPS cover artwork URL for the attached music."
+        },
+        "sourceTitles": {
+          "type": "array",
+          "description": "Optional list of web search source titles (max 5)."
+        },
+        "sourceUrls": {
+          "type": "array",
+          "description": "Optional list of web search source URLs (max 5)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "sender",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/pets/{petId}": {
+      "schema": {
+        "$ref": "#/entities/PetProfile"
+      },
+      "description": "Per-user virtual pet state and inventory."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/PetChatMessage"
+      },
+      "description": "Per-user conversation history with the virtual pet."
+    }
+  }
+}
